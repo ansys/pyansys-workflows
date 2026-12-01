@@ -42,6 +42,6 @@ repos:
 
   # this validates our github workflow files
   - repo: https://github.com/python-jsonschema/check-jsonschema
-    rev: d1da4c0f8c655437c971dd11256394e34b4dbedd  # frozen: 0.40.0
+    rev: d1da4c0f8c655437c971dd11256394e34b4dbedd # frozen: 0.40.0
     hooks:
       - id: check-github-workflows
