@@ -5,6 +5,9 @@ on:
   schedule:
     - cron: "0 1 * * *"
 
+permissions:
+  contents: read
+
 env:
   MAIN_PYTHON_VERSION: '3.12'
   DOCUMENTATION_CNAME: 'workflows.docs.pyansys.com'
@@ -14,6 +17,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  aedt-optislang:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/aedt-optislang.yml
+    secrets: inherit
+    with:
+      doc-build: true
+
   geometry-mesh:
     uses: ./.github/workflows/geometry-mesh.yml
     secrets: inherit
@@ -66,8 +77,8 @@ jobs:
   compile-docs:
     runs-on: ubuntu-latest
     # TODO: enable when issues in PyMechanical are resolved
-    # needs: [geometry-mesh, geometry-mesh-fluent, geometry-mechanical-dpf, fluent-mechanical, mapdl-dpf, speos-optislang, maxwell2d-lumerical, q3d-lumerical]
-    needs: [geometry-mesh, geometry-mesh-fluent, fluent-mechanical, mapdl-dpf, speos-optislang, maxwell2d-lumerical, q3d-lumerical]
+    # needs: [aedt-optislang, geometry-mesh, geometry-mesh-fluent, geometry-mechanical-dpf, fluent-mechanical, mapdl-dpf, speos-optislang, maxwell2d-lumerical, q3d-lumerical]
+    needs: [aedt-optislang, geometry-mesh, geometry-mesh-fluent, fluent-mechanical, mapdl-dpf, speos-optislang, maxwell2d-lumerical, q3d-lumerical]
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -90,6 +101,12 @@ jobs:
       - name: Install dependencies
         run: |
           pip install -r doc/requirements.txt
+
+      - name: Download artifacts for aedt-optislang
+        uses: actions/download-artifact@v8
+        with:
+          name: aedt-optislang-docs
+          path: doc/
 
       - name: Download artifacts for geometry-mesh
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
