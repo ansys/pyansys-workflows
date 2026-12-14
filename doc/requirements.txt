@@ -12,7 +12,7 @@ sphinx-notfound-page==1.1.0
 imageio==2.38.2
 imageio-ffmpeg==0.8.2
 jupyter_sphinx==0.5.3
-jupyterlab>=4.6.6
+jupyterlab>=4.6.7
 matplotlib==3.11.2
 panel==1.9.4
 plotly==7.2.0
