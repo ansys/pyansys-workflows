@@ -1,0 +1,6 @@
+ansys-geometry-core[all]==0.15.5
+ansys-mechanical-core==0.12.10
+ansys-dpf-core[plotting]==0.16.1
+ansys-tools-visualization-interface==0.13.3
+grpcio>=1.71.2,<1.82
+grpcio-health-checking<1.82
