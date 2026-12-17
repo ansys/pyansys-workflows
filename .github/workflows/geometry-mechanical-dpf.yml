@@ -175,14 +175,30 @@ jobs:
           ANSYS_WORKBENCH_LOGGING_FILTER_LEVEL: 2
         run: |
           . /.venv/bin/activate
-          xvfb-run mechanical-env python geometry-mechanical-dpf/wf_gmd_02_mechanical.py > pymechlogs${{ matrix.ansys-release }}.txt 2>&1 || true
-          cat pymechlogs${{ matrix.ansys-release }}.txt
+          xvfb-run -a mechanical-env python geometry-mechanical-dpf/wf_gmd_02_mechanical.py
+
+      - name: Locate the Ansys installation for PyDPF
+        if: matrix.ansys-release >= 26.1
+        shell: bash
+        env:
+          ANSYS_RELEASE: ${{ matrix.ansys-release }}
+        run: |
+          . /.venv/bin/activate
+          root_var="AWP_ROOT${ANSYS_RELEASE/./}"
+          ansys_root=$(mechanical-env printenv "$root_var") || {
+            echo "::error::Mechanical did not expose $root_var"
+            exit 1
+          }
+          if [[ ! -d "$ansys_root" ]]; then
+            echo "::error::$root_var does not point to an installation directory"
+            exit 1
+          fi
+          echo "ANSYS_DPF_PATH=$ansys_root" >> "$GITHUB_ENV"
 
       - name: Run the PyDPF script
         run: |
           . /.venv/bin/activate
-          xvfb-run python geometry-mechanical-dpf/wf_gmd_03_dpf.py > pydpflogs${{ matrix.ansys-release }}.txt 2>&1 || true
-          cat pydpflogs${{ matrix.ansys-release }}.txt
+          xvfb-run -a python geometry-mechanical-dpf/wf_gmd_03_dpf.py
 
       - name: Store the outputs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -209,8 +225,7 @@ jobs:
           . /.venv/bin/activate
           find doc -type f -exec sed -i 's|/home/runner/work/pyansys-workflows/pyansys-workflows/doc/source/examples/geometry-mechanical-dpf/images/|./images/|g' {} +
           uv pip install -r ./doc/requirements.txt
-          xvfb-run mechanical-env make -C doc html > pymech-docs-logs${{ matrix.ansys-release }}.txt 2>&1 || true
-          cat pymech-docs-logs${{ matrix.ansys-release }}.txt
+          xvfb-run -a mechanical-env make -C doc html
 
       - name: (DOCS) Build the documentation for the DPF script (only on ${{ env.ANSYS_RELEASE_FOR_DOCS }})
         if: needs.is-only-docs-required.outputs.only-docs == 'true' && matrix.ansys-release == env.ANSYS_RELEASE_FOR_DOCS
@@ -219,8 +234,7 @@ jobs:
         run: |
           . /.venv/bin/activate
           uv pip install -r ./doc/requirements.txt
-          xvfb-run make -C doc html > dpf-docs-logs${{ matrix.ansys-release }}.txt 2>&1 || true
-          cat dpf-docs-logs${{ matrix.ansys-release }}.txt
+          xvfb-run -a make -C doc html
 
       - name: (DOCS) Adapt the documentation paths
         if: needs.is-only-docs-required.outputs.only-docs == 'true' && matrix.ansys-release == env.ANSYS_RELEASE_FOR_DOCS
