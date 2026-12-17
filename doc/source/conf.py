@@ -178,6 +178,9 @@ sphinx_gallery_conf = {
     "within_subsection_order": "FileNameSortKey",
     # directory where function granular galleries are stored
     "backreferences_dir": None,
+    "inspect_global_variables": (
+        os.getenv("BUILD_DOCS_SCRIPT") != "geometry-mechanical-dpf/wf_gmd_02_mechanical.py"
+    ),
     # Modules for which function level galleries are created.  In
     "ignore_pattern": "flycheck*",
     "thumbnail_size": (350, 350),
