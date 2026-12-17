@@ -122,11 +122,11 @@ else:
 # -------------------------
 # Create model
 
-model = dpf.Model(transient_rth_file[0])
-print(model)
+transient_model = dpf.Model(transient_rth_file[0])
+print(transient_model)
 
 # Get temperature distribution
-temp = model.results.temperature.on_last_time_freq.eval()[0]
+temp = transient_model.results.temperature.on_last_time_freq.eval()[0]
 
 if GRAPHICS_BOOL:
     temp.plot()
