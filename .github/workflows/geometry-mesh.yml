@@ -31,6 +31,7 @@ env:
   PYPRIMEMESH_LAUNCH_CONTAINER: 1
   ANSYSLMD_LICENSE_FILE: ${{ format('1055@{0}', secrets.LICENSE_SERVER )}}
   ANSYS_RELEASE_FOR_DOCS: 26.1
+  PRIME_TAGS: '{"25.2": "25.2.3", "26.1": "26.1.5", "27.1": "27.1.1"}'
 
 concurrency:
   group: geometry-mesh-${{ github.event.pull_request.number || github.ref || github.run_id }}
@@ -171,7 +172,11 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Download PRIME service container
-        run: docker pull ${{ env.PRIME_DOCKER_IMAGE }}:${{ matrix.ansys-release }}
+        env:
+          PRIME_TAG: ${{ fromJSON(env.PRIME_TAGS)[format('{0}', matrix.ansys-release)] }}
+        run: |
+          docker pull "${PRIME_DOCKER_IMAGE}:${PRIME_TAG}"
+          echo "PYPRIMEMESH_IMAGE_TAG=${PRIME_TAG}" >> "${GITHUB_ENV}"
 
       - name: Check out the geometry outputs
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -180,8 +185,6 @@ jobs:
           path: geometry-mesh/outputs
 
       - name: Run the PyPrimeMesh script
-        env:
-          PYPRIMEMESH_IMAGE_TAG: ${{ matrix.ansys-release }}
         run: |
           python geometry-mesh/wf_gm_02_mesh.py
 
@@ -201,7 +204,6 @@ jobs:
       - name: (DOCS) Build the documentation (only on ${{ env.ANSYS_RELEASE_FOR_DOCS}})
         if: needs.is-only-docs-required.outputs.only-docs == 'true' && matrix.ansys-release == env.ANSYS_RELEASE_FOR_DOCS
         env:
-          PYPRIMEMESH_IMAGE_TAG: ${{ matrix.ansys-release }}
           BUILD_DOCS_SCRIPT: 'geometry-mesh/wf_gm_02_mesh.py'
         run: |
           cd doc
