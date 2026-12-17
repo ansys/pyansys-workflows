@@ -200,6 +200,18 @@ jobs:
           . /.venv/bin/activate
           xvfb-run -a python geometry-mechanical-dpf/wf_gmd_03_dpf.py
 
+      - name: Verify Mechanical and PyDPF images
+        working-directory: geometry-mechanical-dpf/outputs
+        run: |
+          /.venv/bin/python - <<'PY'
+          from PIL import Image
+
+          for name in ("mesh.png", "steady_state_temperature.png", "transient_temperature.png"):
+              with Image.open(name, formats=["PNG"]) as image:
+                  image.load()
+                  print(f"Verified {name}: {image.width} x {image.height}")
+          PY
+
       - name: Store the outputs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
