@@ -141,8 +141,7 @@ def examples_gallery_dirs_and_filename_pattern():
         examples_dirs = [
             "../../geometry-mesh",
             "../../geometry-mesh-fluent",
-            # TODO: enable when issues in PyMechanical are resolved
-            # "../../geometry-mechanical-dpf",
+            "../../geometry-mechanical-dpf",
             "../../fluent-mechanical",
             "../../mapdl-dpf",
             "../../speos-optislang",
@@ -152,8 +151,7 @@ def examples_gallery_dirs_and_filename_pattern():
         gallery_dirs = [
             "examples/geometry-mesh",
             "examples/geometry-mesh-fluent",
-            # TODO: enable when issues in PyMechanical are resolved
-            # "examples/geometry-mechanical-dpf",
+            "examples/geometry-mechanical-dpf",
             "examples/fluent-mechanical",
             "examples/mapdl-dpf",
             "examples/speos-optislang",
