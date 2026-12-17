@@ -124,7 +124,7 @@ jobs:
       - name: Stop any remaining containers
         if: always()
         run: |
-            docker ps -aq --filter "ancestor=${ANSYS_GEOMETRY_RELEASE}" | xargs -r docker rm -f
+          docker ps -aq --filter "ancestor=${ANSYS_GEOMETRY_RELEASE}" | xargs -r docker rm -f
 
   mech-dpf:
     name: Mechanical - Dpf
