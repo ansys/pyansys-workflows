@@ -30,7 +30,7 @@ env:
   ANSRV_GEO_LICENSE_SERVER: ${{ secrets.LICENSE_SERVER }}
   ANSYSLMD_LICENSE_FILE: ${{ format('1055@{0}', secrets.LICENSE_SERVER )}}
   PYANSYS_WORKFLOWS_CI: true
-  ANSYS_RELEASE_FOR_DOCS: 25.1
+  ANSYS_RELEASE_FOR_DOCS: 26.1
 
 concurrency:
   group: geometry-mechanical-dpf-${{ github.event.pull_request.number || github.ref || github.run_id }}
@@ -45,12 +45,12 @@ jobs:
 
   geometry:
     name: Geometry
-    runs-on: [self-hosted, Windows, pyansys-workflows]
+    runs-on: ubuntu-latest
     needs: is-only-docs-required
     strategy:
       fail-fast: false
       matrix:
-        ansys-release: ${{ needs.is-only-docs-required.outputs.only-docs == 'true' && fromJSON('[25.1]') || fromJSON('[24.1, 24.2, 25.1]') }}
+        ansys-release: ${{ needs.is-only-docs-required.outputs.only-docs == 'true' && fromJSON('[26.1]') || fromJSON('[25.2, 26.1, 27.1]') }}
     steps:
 
       - name: Checkout code
@@ -77,13 +77,6 @@ jobs:
 
       - name: Install dependencies
         run: |
-          python -m venv .venv
-          .venv/Scripts/activate
-
-          # Bootstrap from the PSF-published wheel and hash: an index-based upgrade
-          # would still rely on the old pip's compromised CA bundle.
-          python -m pip --disable-pip-version-check install --no-cache-dir --force-reinstall "pip @ https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl#sha256=fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70"
-
           pip install -r geometry-mechanical-dpf/requirements_${{ matrix.ansys-release }}.txt
 
       - name: Login to GitHub Container Registry
@@ -93,23 +86,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Download (if needed) and run Geometry service container
+      - name: Download Geometry service container
+        env:
+          ANSYS_GEOMETRY_RELEASE: ${{ env.GEOMETRY_DOCKER_IMAGE }}:core-linux-${{ matrix.ansys-release }}
         run: |
-          # If we are on 25.1 or above - the tag name is different - remember we are on powershell
-          if (${{ matrix.ansys-release }} -ge 25.2) {
-            $env:ANSYS_GEOMETRY_RELEASE = "${{ env.GEOMETRY_DOCKER_IMAGE }}:core-windows-${{ matrix.ansys-release }}"
-          } else {
-            $env:ANSYS_GEOMETRY_RELEASE = "${{ env.GEOMETRY_DOCKER_IMAGE }}:windows-${{ matrix.ansys-release }}"
-          }
-          Write-Host "Running Geometry service container: $env:ANSYS_GEOMETRY_RELEASE"
-          # Pull the container image
-          docker pull $env:ANSYS_GEOMETRY_RELEASE
-          # Define the ANSYS_GEOMETRY_RELEASE environment variable to be used in the next stages
-          echo "ANSYS_GEOMETRY_RELEASE=$env:ANSYS_GEOMETRY_RELEASE" | Out-File -FilePath $env:GITHUB_ENV -Append
+          docker pull "${ANSYS_GEOMETRY_RELEASE}"
+          echo "ANSYS_GEOMETRY_RELEASE=${ANSYS_GEOMETRY_RELEASE}" >> "${GITHUB_ENV}"
 
       - name: Run the PyAnsys Geometry script
         run: |
-          .venv/Scripts/activate
           python geometry-mechanical-dpf/wf_gmd_01_geometry.py
 
       - name: Store the outputs
@@ -123,10 +108,9 @@ jobs:
         env:
           BUILD_DOCS_SCRIPT: 'geometry-mechanical-dpf/wf_gmd_01_geometry.py'
         run: |
-          .venv/Scripts/activate
           cd doc
           pip install -r requirements.txt
-          ./make.bat html
+          make html
 
       - name: (DOCS) Upload docs artifacts
         if: needs.is-only-docs-required.outputs.only-docs == 'true' && matrix.ansys-release == env.ANSYS_RELEASE_FOR_DOCS
@@ -140,10 +124,7 @@ jobs:
       - name: Stop any remaining containers
         if: always()
         run: |
-          $dockerContainers = docker ps -a -q
-          if (-not [string]::IsNullOrEmpty($dockerContainers)) {
-              docker rm -f $dockerContainers
-          }
+          docker ps -aq --filter "ancestor=${ANSYS_GEOMETRY_RELEASE}" | xargs -r docker rm -f
 
   mech-dpf:
     name: Mechanical - Dpf
@@ -152,7 +133,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ansys-release: ${{ needs.is-only-docs-required.outputs.only-docs == 'true' && fromJSON('[25.1]') || fromJSON('[24.1, 24.2, 25.1]') }}
+        ansys-release: ${{ needs.is-only-docs-required.outputs.only-docs == 'true' && fromJSON('[26.1]') || fromJSON('[25.2, 26.1, 27.1]') }}
     container:
       image: 'ghcr.io/ansys/mechanical:${{ matrix.ansys-release }}.0'
       options: --entrypoint /bin/bash
@@ -194,14 +175,42 @@ jobs:
           ANSYS_WORKBENCH_LOGGING_FILTER_LEVEL: 2
         run: |
           . /.venv/bin/activate
-          xvfb-run mechanical-env python geometry-mechanical-dpf/wf_gmd_02_mechanical.py > pymechlogs${{ matrix.ansys-release }}.txt 2>&1 || true
-          cat pymechlogs${{ matrix.ansys-release }}.txt
+          xvfb-run -a mechanical-env python geometry-mechanical-dpf/wf_gmd_02_mechanical.py
+
+      - name: Locate the Ansys installation for PyDPF
+        if: matrix.ansys-release >= 26.1
+        shell: bash
+        env:
+          ANSYS_RELEASE: ${{ matrix.ansys-release }}
+        run: |
+          . /.venv/bin/activate
+          root_var="AWP_ROOT${ANSYS_RELEASE/./}"
+          ansys_root=$(mechanical-env printenv "$root_var") || {
+            echo "::error::Mechanical did not expose $root_var"
+            exit 1
+          }
+          if [[ ! -d "$ansys_root" ]]; then
+            echo "::error::$root_var does not point to an installation directory"
+            exit 1
+          fi
+          echo "ANSYS_DPF_PATH=$ansys_root" >> "$GITHUB_ENV"
 
       - name: Run the PyDPF script
         run: |
           . /.venv/bin/activate
-          xvfb-run python geometry-mechanical-dpf/wf_gmd_03_dpf.py > pydpflogs${{ matrix.ansys-release }}.txt 2>&1 || true
-          cat pydpflogs${{ matrix.ansys-release }}.txt
+          xvfb-run -a python geometry-mechanical-dpf/wf_gmd_03_dpf.py
+
+      - name: Verify Mechanical and PyDPF images
+        working-directory: geometry-mechanical-dpf/outputs
+        run: |
+          /.venv/bin/python - <<'PY'
+          from PIL import Image
+
+          for name in ("mesh.png", "steady_state_temperature.png", "transient_temperature.png"):
+              with Image.open(name, formats=["PNG"]) as image:
+                  image.load()
+                  print(f"Verified {name}: {image.width} x {image.height}")
+          PY
 
       - name: Store the outputs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -226,10 +235,9 @@ jobs:
           BUILD_DOCS_SCRIPT: 'geometry-mechanical-dpf/wf_gmd_02_mechanical.py'
         run: |
           . /.venv/bin/activate
-          find . -type f -exec sed -i 's|C:\\Users\\ansys\\actions-runner\\_work\\pyansys-workflows\\pyansys-workflows\\doc\\source\\examples\\geometry-mechanical-dpf\\images\\|./images/|g' {} +
+          find doc -type f -exec sed -i 's|/home/runner/work/pyansys-workflows/pyansys-workflows/doc/source/examples/geometry-mechanical-dpf/images/|./images/|g' {} +
           uv pip install -r ./doc/requirements.txt
-          xvfb-run mechanical-env make -C doc html > pymech-docs-logs${{ matrix.ansys-release }}.txt 2>&1 || true
-          cat pymech-docs-logs${{ matrix.ansys-release }}.txt
+          xvfb-run -a mechanical-env make -C doc html
 
       - name: (DOCS) Build the documentation for the DPF script (only on ${{ env.ANSYS_RELEASE_FOR_DOCS }})
         if: needs.is-only-docs-required.outputs.only-docs == 'true' && matrix.ansys-release == env.ANSYS_RELEASE_FOR_DOCS
@@ -238,8 +246,7 @@ jobs:
         run: |
           . /.venv/bin/activate
           uv pip install -r ./doc/requirements.txt
-          xvfb-run make -C doc html > dpf-docs-logs${{ matrix.ansys-release }}.txt 2>&1 || true
-          cat dpf-docs-logs${{ matrix.ansys-release }}.txt
+          xvfb-run -a make -C doc html
 
       - name: (DOCS) Adapt the documentation paths
         if: needs.is-only-docs-required.outputs.only-docs == 'true' && matrix.ansys-release == env.ANSYS_RELEASE_FOR_DOCS

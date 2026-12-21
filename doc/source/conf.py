@@ -141,8 +141,7 @@ def examples_gallery_dirs_and_filename_pattern():
         examples_dirs = [
             "../../geometry-mesh",
             "../../geometry-mesh-fluent",
-            # TODO: enable when issues in PyMechanical are resolved
-            # "../../geometry-mechanical-dpf",
+            "../../geometry-mechanical-dpf",
             "../../fluent-mechanical",
             "../../mapdl-dpf",
             "../../speos-optislang",
@@ -152,8 +151,7 @@ def examples_gallery_dirs_and_filename_pattern():
         gallery_dirs = [
             "examples/geometry-mesh",
             "examples/geometry-mesh-fluent",
-            # TODO: enable when issues in PyMechanical are resolved
-            # "examples/geometry-mechanical-dpf",
+            "examples/geometry-mechanical-dpf",
             "examples/fluent-mechanical",
             "examples/mapdl-dpf",
             "examples/speos-optislang",
@@ -180,6 +178,9 @@ sphinx_gallery_conf = {
     "within_subsection_order": "FileNameSortKey",
     # directory where function granular galleries are stored
     "backreferences_dir": None,
+    "inspect_global_variables": (
+        os.getenv("BUILD_DOCS_SCRIPT") != "geometry-mechanical-dpf/wf_gmd_02_mechanical.py"
+    ),
     # Modules for which function level galleries are created.  In
     "ignore_pattern": "flycheck*",
     "thumbnail_size": (350, 350),
