@@ -130,6 +130,9 @@ jobs:
     name: Mechanical - Dpf
     runs-on: public-ubuntu-latest-8-cores
     needs: [geometry, is-only-docs-required]
+    env:
+      # Force Mesa to render OpenGL on the CPU so Mechanical can export images on runners without a GPU.
+      LIBGL_ALWAYS_SOFTWARE: "1"
     strategy:
       fail-fast: false
       matrix:
