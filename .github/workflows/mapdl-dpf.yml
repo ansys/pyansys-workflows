@@ -40,6 +40,10 @@ env:
   DPF_PORT_1: 21005
   PYVISTA_OFF_SCREEN: true
 
+concurrency:
+  group: mapdl-dpf-${{ github.event.pull_request.number || github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
 
   is-only-docs-required:
@@ -65,29 +69,41 @@ jobs:
       PYMAPDL_START_INSTANCE: FALSE
       ON_DOCUMENTATION: TRUE
       ON_CICD: TRUE
+      PYMAPDL_GRPC_TRANSPORT: insecure
 
     steps:
 
       - name: Checkout code
-        uses: actions/checkout@v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python ${{ env.MAIN_PYTHON_VERSION }}
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ env.MAIN_PYTHON_VERSION }}
+
+      # Bootstrap from the PSF-published wheel and hash: an index-based upgrade
+      # would still rely on the old pip's compromised CA bundle.
+      - name: "Bootstrap pip with a safe certificate bundle"
+        shell: bash
+        run: |
+          python -m pip --disable-pip-version-check install --no-cache-dir --force-reinstall "pip @ https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl#sha256=fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70"
 
       - name: Create a virtual environment
         shell: bash
         run: |
           python -m venv .venv
           . .venv/bin/activate
-          apt-get update && apt-get -y install gcc mono-mcs g++
+          apt-get update && apt-get -y install gcc mono-mcs g++ openmpi-bin
 
       - name: Install dependencies
         shell: bash
         run: |
           . .venv/bin/activate
-          python -m pip install --upgrade pip --root-user-action=ignore
+
+          # Bootstrap from the PSF-published wheel and hash: an index-based upgrade
+          # would still rely on the old pip's compromised CA bundle.
+          python -m pip --disable-pip-version-check install --no-cache-dir --force-reinstall "pip @ https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl#sha256=fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70"
+
           pip install -r mapdl-dpf/requirements_${{ matrix.ansys-release }}.txt --root-user-action=ignore
 
       - name: "Start MAPDL service directly (inside container)"
@@ -108,18 +124,16 @@ jobs:
           export PYMAPDL_PORT=$PYMAPDL_PORT_0
           export PYMAPDL_DB_PORT=$PYMAPDL_DB_PORT_0
           export DPF_PORT=$DPF_PORT_0
-          mapdl-dpf/.ci/start_mapdl.sh & export MAPDL_PID=$!
-          echo "Launching MAPDL service at PID: $MAPDL_PID"
-          echo "MAPDL_PID=$(echo $MAPDL_PID)" >> $GITHUB_OUTPUT
+          mapdl-dpf/.ci/start_mapdl.sh
+          echo "First MAPDL instance launch completed."
 
           echo "Launching second MAPDL instance..."
           export INSTANCE_NAME=MAPDL_1
           export PYMAPDL_PORT=$PYMAPDL_PORT_1
           export PYMAPDL_DB_PORT=$PYMAPDL_DB_PORT_1
           export DPF_PORT=$DPF_PORT_1
-          mapdl-dpf/.ci/start_mapdl.sh & export MAPDL_PID_1=$!
-          echo "Launching second MAPDL service at PID: $MAPDL_PID_1"
-          echo "MAPDL_PID_1=$(echo $MAPDL_PID_1)" >> $GITHUB_OUTPUT
+          mapdl-dpf/.ci/start_mapdl.sh
+          echo "Second MAPDL instance launch completed."
 
       - name: "DPF server setup"
         shell: bash
@@ -186,7 +200,7 @@ jobs:
 
       - name: (DOCS) Upload docs artifacts
         if: needs.is-only-docs-required.outputs.only-docs == 'true' && matrix.ansys-release == env.ANSYS_RELEASE_FOR_DOCS
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mapdl-dpf-docs
           path: |
@@ -198,6 +212,7 @@ jobs:
         if: failure()
         shell: bash
         run: |
+          . .venv/bin/activate
           pymapdl stop --all
           echo "Printing MAPDL log for debugging..."
           cat MAPDL_0.log

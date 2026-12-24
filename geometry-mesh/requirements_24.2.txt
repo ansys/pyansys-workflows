@@ -1,2 +1,0 @@
-ansys-geometry-core[all]==0.14.2
-ansys-meshing-prime==0.6.2

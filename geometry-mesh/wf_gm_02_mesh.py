@@ -1,4 +1,4 @@
-# Copyright (C) 2024 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2024 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -19,6 +19,7 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
+
 """
 .. _ref_geometry-mesh_02-mesh:
 
@@ -29,6 +30,8 @@ This example shows how to generate a mesh from a CAD model. The CAD model is
 imported from a file, and the mesh is generated using the Ansys PRIME API.
 
 """  # noqa: D400, D415
+
+# sphinx_gallery_thumbnail_number = 2
 
 import os
 from pathlib import Path
@@ -80,7 +83,7 @@ model = prime_client.model
 modeling_file = Path(OUTPUT_DIR, "modeling_demo.fmd")
 file_io = prime.FileIO(model)
 file_io.import_cad(
-    file_name=modeling_file,
+    file_name=str(modeling_file),
     params=prime.ImportCadParams(
         model=model,
     ),
@@ -91,6 +94,7 @@ part = model.get_part_by_name("modelingdemo")
 part_summary_res = part.get_summary(prime.PartSummaryParams(model, print_mesh=False))
 print(part_summary_res)
 
+# Display the imported geometry
 if GRAPHICS_BOOL:
     display = Graphics(model=model)
     display()
@@ -101,33 +105,16 @@ if GRAPHICS_BOOL:
 # The mesh is generated using the Ansys PRIME API. The mesh is generated using
 # the following steps:
 #
-# 1. Initialize the connection tolerance and other parameters.
-# 2. Scaffold the part.
-# 3. Mesh the surfaces.
-# 4. Write the mesh to a file.
+# 1. Mesh the surfaces of the part.
+# 2. Mesh the volume of the part.
+# 3. Write the mesh to a file.
 #
 
-# Initialize the connection tolerance and other parameters --
-#
-# Target element size
-element_size = 0.5
+# Element size
+element_size = 4.0
 
-# Initialize the parameters
-params = prime.ScaffolderParams(
-    model,
-    absolute_dist_tol=0.1 * element_size,
-    intersection_control_mask=prime.IntersectionMask.FACEFACEANDEDGEEDGE,
-    constant_mesh_size=element_size,
-)
-
-# Get existing topoface or topoedge IDs
+# Get topoface IDs
 faces = part.get_topo_faces()
-beams = []
-
-scaffold_res = prime.Scaffolder(model, part.id).scaffold_topo_faces_and_beams(
-    topo_faces=faces, topo_beams=beams, params=params
-)
-print(scaffold_res)
 
 ###############################################################################
 # Surface meshing
@@ -140,15 +127,33 @@ surfer_params = prime.SurferParams(
     model=model,
     size_field_type=prime.SizeFieldType.CONSTANT,
     constant_size=element_size,
-    generate_quads=True,
 )
 
 surfer_result = prime.Surfer(model).mesh_topo_faces(part.id, topo_faces=faces, params=surfer_params)
 
+###############################################################################
+# Volume meshing
+# ---------------
+#
+
+volume_mesh = prime.AutoMesh(model)
+auto_mesh_param = prime.AutoMeshParams(
+    model,
+    size_field_type=prime.SizeFieldType.GEOMETRIC,
+    volume_fill_type=prime.VolumeFillType.TET,
+)
+volume_mesh.mesh(part.id, auto_mesh_param)
+
 # Display the mesh
 if GRAPHICS_BOOL:
+    model._model_pv_mesh = None
     display = Graphics(model=model)
     display()
+
+# Review the mesh
+part = model.get_part_by_name("modelingdemo")
+part_summary_res = part.get_summary(prime.PartSummaryParams(model, print_mesh=True))
+print(part_summary_res)
 
 ###############################################################################
 # Export the mesh
@@ -157,7 +162,7 @@ if GRAPHICS_BOOL:
 # MAPDL case.
 #
 mapdl_cdb = Path(OUTPUT_DIR, "modeling_demo.cdb")
-file_io.export_mapdl_cdb(mapdl_cdb, params=prime.ExportMapdlCdbParams(model))
+file_io.export_mapdl_cdb(str(mapdl_cdb), params=prime.ExportMapdlCdbParams(model))
 assert os.path.exists(mapdl_cdb)
 print(f"MAPDL case exported at {mapdl_cdb}")
 

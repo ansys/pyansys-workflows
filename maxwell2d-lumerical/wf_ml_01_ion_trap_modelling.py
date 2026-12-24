@@ -1,4 +1,4 @@
-# Copyright (C) 2024 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2024 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -19,11 +19,15 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
+
 """
 .. _ref_wf_ml_01_ion_trap_modelling:
 
 Maxwell 2D - Simplified ion trap modeling
 #########################################
+
+Generate a 2D FEM model of a 3-rail electrode Ion Trap to identify the nodal point and
+then optimize the grating coupler design with PyAnsys (PyAEDT and PyLumerical).
 
 Problem description
 -------------------
@@ -370,8 +374,8 @@ if in_ipython():
     from IPython.display import display
 
     display(schema_img)
-# Show image using default image viewer
-else:
+# Show image using default image viewer (skip when running on CI)
+elif not NG_MODE:
     schema_img.show()
 
 schema_img.close()
@@ -385,6 +389,10 @@ schema_img.close()
 gc_0.close()
 gc_1.close()
 gc_2.close()
+# Explicitly delete FDTD objects so their __del__ runs now (while the Lumerical
+# library is still loaded) rather than during interpreter teardown, which would
+# otherwise trigger a spurious "Exception ignored in Lumerical.__del__" error.
+del gc_0, gc_1, gc_2
 m2d.save_project()
 m2d.desktop_class.release_desktop()
 

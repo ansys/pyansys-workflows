@@ -1,0 +1,7 @@
+ansys-geometry-core[all]==0.15.5
+ansys-meshing-prime==0.10.3
+ansys-platform-instancemanagement==1.1.2
+ansys-tools-visualization-interface==0.13.3
+# Dependency limits
+grpcio<1.82
+grpcio-health-checking<1.82

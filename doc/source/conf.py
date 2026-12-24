@@ -1,4 +1,4 @@
-# Copyright (C) 2024 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2024 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -139,22 +139,24 @@ def examples_gallery_dirs_and_filename_pattern():
         )
     else:
         examples_dirs = [
-            "../../fluent-mechanical",
-            # TODO: enable when issues in PyMechanical are resolved
-            # "../../geometry-mechanical-dpf",
             "../../geometry-mesh",
             "../../geometry-mesh-fluent",
+            "../../geometry-mechanical-dpf",
+            "../../fluent-mechanical",
+            "../../mapdl-dpf",
             "../../speos-optislang",
             "../../maxwell2d-lumerical",
+            "../../q3d-lumerical",
         ]
         gallery_dirs = [
-            "examples/fluent-mechanical",
-            # TODO: enable when issues in PyMechanical are resolved
-            # "examples/geometry-mechanical-dpf",
             "examples/geometry-mesh",
             "examples/geometry-mesh-fluent",
+            "examples/geometry-mechanical-dpf",
+            "examples/fluent-mechanical",
+            "examples/mapdl-dpf",
             "examples/speos-optislang",
             "examples/maxwell2d-lumerical",
+            "examples/q3d-lumerical",
         ]
 
     return examples_dirs, gallery_dirs, filename_pattern
@@ -176,6 +178,9 @@ sphinx_gallery_conf = {
     "within_subsection_order": "FileNameSortKey",
     # directory where function granular galleries are stored
     "backreferences_dir": None,
+    "inspect_global_variables": (
+        os.getenv("BUILD_DOCS_SCRIPT") != "geometry-mechanical-dpf/wf_gmd_02_mechanical.py"
+    ),
     # Modules for which function level galleries are created.  In
     "ignore_pattern": "flycheck*",
     "thumbnail_size": (350, 350),

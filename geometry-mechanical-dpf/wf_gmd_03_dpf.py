@@ -1,4 +1,4 @@
-# Copyright (C) 2024 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2024 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -19,6 +19,7 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
+
 """
 .. _ref_geometry_mech_dpf_03-dpf:
 
@@ -110,9 +111,10 @@ print(steady_state_model)
 # Get temperature distribution
 temp = steady_state_model.results.temperature.on_last_time_freq.eval()[0]
 
-# Plot the temperature for ic-6
 if GRAPHICS_BOOL:
     temp.plot()
+else:
+    temp.plot(off_screen=True, screenshot=str(OUTPUT_DIR / "steady_state_temperature.png"))
 
 
 ###############################################################################
@@ -120,12 +122,13 @@ if GRAPHICS_BOOL:
 # -------------------------
 # Create model
 
-model = dpf.Model(transient_rth_file[0])
-print(steady_state_model)
+transient_model = dpf.Model(transient_rth_file[0])
+print(transient_model)
 
 # Get temperature distribution
-temp = model.results.temperature.on_last_time_freq.eval()[0]
+temp = transient_model.results.temperature.on_last_time_freq.eval()[0]
 
-# Plot the the temperature for ic-1
 if GRAPHICS_BOOL:
     temp.plot()
+else:
+    temp.plot(off_screen=True, screenshot=str(OUTPUT_DIR / "transient_temperature.png"))
