@@ -47,6 +47,7 @@ jobs:
   fluent:
     name: Fluent
     runs-on: public-ubuntu-latest-8-cores
+    timeout-minutes: 30
     needs: is-only-docs-required
     strategy:
       fail-fast: false
@@ -150,6 +151,7 @@ jobs:
   mechanical:
     name: Mechanical
     runs-on: [public-ubuntu-latest-8-cores]
+    timeout-minutes: 60
     needs: [fluent, is-only-docs-required]
     strategy:
       fail-fast: false

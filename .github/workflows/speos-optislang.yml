@@ -43,6 +43,7 @@ jobs:
   speos-optislang:
     name: Speos Optislang
     runs-on: [self-hosted, Windows, pyansys-workflows]
+    timeout-minutes: 120
     needs: is-only-docs-required
     strategy:
       fail-fast: false

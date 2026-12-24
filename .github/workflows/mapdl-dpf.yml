@@ -54,6 +54,7 @@ jobs:
   mapdl-dpf:
     name: MAPDL-DPF
     runs-on: ubuntu-22.04
+    timeout-minutes: 30
     needs: is-only-docs-required
     container:
       image: "ghcr.io/ansys/mapdl:v25.2.4-ubuntu-cicd"
