@@ -46,6 +46,7 @@ jobs:
   geometry:
     name: Geometry
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: is-only-docs-required
     strategy:
       fail-fast: false
@@ -129,6 +130,7 @@ jobs:
   mech-dpf:
     name: Mechanical - Dpf
     runs-on: public-ubuntu-latest-8-cores
+    timeout-minutes: 30
     needs: [geometry, is-only-docs-required]
     env:
       # Force Mesa to render OpenGL on the CPU so Mechanical can export images on runners without a GPU.
